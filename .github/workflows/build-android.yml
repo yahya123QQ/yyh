@@ -41,6 +41,27 @@ jobs:
         run: |
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
 
+      - name: Create icon from code
+        continue-on-error: true
+        run: |
+          mkdir -p assets
+          npm install --no-save sharp
+          cat > make-icon.js <<'EOF'
+          const sharp = require('sharp');
+          const K = '<path d="M12 38c0-9 2-13 5-17-3 .5-5 2-7 4l-2-3 10-13 3-3 1 3c9 2 13 9 13 19v10z"/><circle cx="19" cy="14" r="1.3" fill="#1b2a1b" stroke="none"/>';
+          const knight = (t) => `<g transform="${t}" fill="#f5c542" stroke="#1b2a1b" stroke-width="1.6" stroke-linejoin="round">${K}</g>`;
+          let bg = '<rect width="1024" height="1024" fill="#2e5a30"/>';
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) bg += `<rect x="${c * 128}" y="${r * 128}" width="128" height="128" fill="#38703a"/>`;
+          const svg = (inner) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${inner}</svg>`);
+          (async () => {
+            await sharp(svg(bg + knight('translate(190 210) scale(15)'))).png().toFile('assets/icon-only.png');
+            await sharp(svg(bg)).png().toFile('assets/icon-background.png');
+            await sharp(svg(knight('translate(210 230) scale(14)'))).png().toFile('assets/icon-foreground.png');
+          })();
+          EOF
+          node make-icon.js
+          ls -la assets
+
       - name: Generate app icons
         continue-on-error: true
         run: |
@@ -55,11 +76,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk chess-academy.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: chess-academy-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: chess-academy.apk
 
       - name: Publish release
         continue-on-error: true
@@ -67,4 +91,4 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Chess Academy build ${{ github.run_number }}
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: chess-academy.apk
