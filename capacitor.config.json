@@ -1,5 +1,9 @@
 {
   "appId": "com.chessacademy.app",
   "appName": "أكاديمية الشطرنج",
-  "webDir": "www"
+  "webDir": "www",
+  "backgroundColor": "#262522",
+  "android": {
+    "backgroundColor": "#262522"
+  }
 }
