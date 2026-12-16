@@ -36,6 +36,11 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Disable forced dark mode
+        continue-on-error: true
+        run: |
+          sed -i '0,/<\/style>/s#</style>#    <item name="android:forceDarkAllowed">false</item>\n    </style>#' android/app/src/main/res/values/styles.xml
+
       - name: Allow text to speech
         continue-on-error: true
         run: |
